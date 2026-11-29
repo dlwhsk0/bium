@@ -2,6 +2,7 @@ import { useEffect, useState, type CSSProperties } from 'react'
 import { BiumApp } from './apps/BiumApp'
 import { loadSettings, loadWallpaperPhoto, saveSettings, saveWallpaperPhoto, type Settings as SettingsData } from './lib/storage'
 import { wallpaperCss } from './lib/wallpapers'
+import { applyZoom } from './lib/zoom'
 import { Launcher, type AppId } from './screens/Launcher'
 import { Mind } from './screens/Mind'
 import { Settings, type Page as SettingsPage } from './screens/Settings'
@@ -34,6 +35,13 @@ export default function App() {
     document.documentElement.classList.toggle('dark', dark)
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#101013' : '#f2f4f6')
   }, [dark])
+
+  useEffect(() => {
+    const apply = () => applyZoom(settings.zoom)
+    apply()
+    window.addEventListener('resize', apply)
+    return () => window.removeEventListener('resize', apply)
+  }, [settings.zoom])
 
   function changeSettings(patch: Partial<SettingsData>) {
     setSettings((s) => {

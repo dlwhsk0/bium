@@ -3,6 +3,8 @@ import { WallpaperCropper } from '../components/WallpaperCropper'
 import type { Platform } from '../lib/platform'
 import type { Settings as SettingsData, ThemeMode } from '../lib/storage'
 import { WALLPAPERS, wallpaperCss, type WallpaperId } from '../lib/wallpapers'
+import { ZOOM_LEVELS, zoomName } from '../lib/zoom'
+import { Emoji } from '../components/Emoji'
 
 interface Props {
   settings: SettingsData
@@ -17,7 +19,7 @@ interface Props {
   initialPage?: Page
 }
 
-export type Page = 'main' | 'platform' | 'theme' | 'wallpaper'
+export type Page = 'main' | 'platform' | 'theme' | 'wallpaper' | 'size'
 
 const PLATFORM_NAMES: Record<Platform, string> = { ios: '아이폰', android: '안드로이드' }
 const THEME_NAMES: Record<ThemeMode, string> = { system: '시스템 설정', light: '라이트', dark: '다크' }
@@ -35,6 +37,11 @@ const GLYPHS = {
   wallpaper: <path d="M4 5h16v14H4zM4 16l5-5 4 4 2-2 5 5M15.5 9.5h.01" />,
   haptics: <path d="M9 4h6v16H9zM5 8v8M2.5 10v4M19 8v8M21.5 10v4" />,
   info: <path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v6M12 7.5h.01" />,
+  size: (
+    <text x="12" y="17" textAnchor="middle" fontSize="14" fontWeight="700" fill="#fff" stroke="none">
+      가
+    </text>
+  ),
 }
 type Glyph = keyof typeof GLYPHS
 
@@ -121,7 +128,8 @@ export function Settings({ settings, photo, dark, onChange, onPhoto, onBack, ini
   const [cropSrc, setCropSrc] = useState<string | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)
   const { platform } = settings
-  const titles: Record<Page, string> = { main: '설정', platform: '화면 모양', theme: '테마', wallpaper: '배경화면' }
+  const titles: Record<Page, string> = { main: '설정', platform: '화면 모양', theme: '테마', wallpaper: '배경화면', size: '화면 크기' }
+  const zoomIndex = Math.max(0, ZOOM_LEVELS.findIndex((z) => z.value === settings.zoom))
 
   const back = () => (page === 'main' ? onBack() : setPage('main'))
 
@@ -170,6 +178,7 @@ export function Settings({ settings, photo, dark, onChange, onPhoto, onBack, ini
                 <Row label="화면 모양" icon={['phone', '#007aff']} value={PLATFORM_NAMES[platform]} onClick={() => setPage('platform')} />
                 <Row label="테마" icon={['theme', '#5856d6']} value={THEME_NAMES[settings.theme]} onClick={() => setPage('theme')} />
                 <Row label="배경화면" icon={['wallpaper', '#32ade6']} value={wallpaperName(settings.wallpaper)} onClick={() => setPage('wallpaper')} />
+                <Row label="화면 크기" icon={['size', '#34c759']} value={zoomName(settings.zoom)} onClick={() => setPage('size')} />
               </Group>
               <Group footer="아이폰 브라우저는 진동을 지원하지 않아요.">
                 <Row
@@ -198,6 +207,54 @@ export function Settings({ settings, photo, dark, onChange, onPhoto, onBack, ini
                 <Row key={t} label={THEME_NAMES[t]} checked={settings.theme === t} onClick={() => onChange({ theme: t })} />
               ))}
             </Group>
+          )}
+
+          {page === 'size' && (
+            <>
+              {/* 미리보기: 앱 전체가 바로 그 크기로 바뀌므로 실제 크기 그대로 보인다 */}
+              <div className="size-preview" aria-label="미리보기">
+                <p className="size-preview-label">미리보기</p>
+                <div className="size-chat">
+                  <p className="size-bubble friend">읽씹 아니야 읽고 있었어.</p>
+                  <p className="size-bubble me">오늘 옷 정리 끝냈어!</p>
+                </div>
+                <div className="size-card">
+                  <Emoji name="tshirt" className="size-card-icon" />
+                  <span className="size-card-text">
+                    <strong>의류</strong>
+                    <span>12개째 비우는 중</span>
+                  </span>
+                </div>
+              </div>
+              <Group footer="앱 전체 글씨와 화면 요소의 크기가 함께 바뀌어요.">
+                <div className="size-control">
+                  <span className="size-ga small" aria-hidden>
+                    가
+                  </span>
+                  <div className="size-track">
+                    <input
+                      type="range"
+                      min={0}
+                      max={ZOOM_LEVELS.length - 1}
+                      step={1}
+                      value={zoomIndex}
+                      onChange={(e) => onChange({ zoom: ZOOM_LEVELS[Number(e.target.value)].value })}
+                      aria-label="화면 크기"
+                      aria-valuetext={ZOOM_LEVELS[zoomIndex].name}
+                    />
+                    <span className="size-ticks" aria-hidden>
+                      {ZOOM_LEVELS.map((z) => (
+                        <i key={z.value} />
+                      ))}
+                    </span>
+                  </div>
+                  <span className="size-ga big" aria-hidden>
+                    가
+                  </span>
+                </div>
+                <p className="size-name">{ZOOM_LEVELS[zoomIndex].name}</p>
+              </Group>
+            </>
           )}
 
           {page === 'wallpaper' && (
