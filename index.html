@@ -9,7 +9,12 @@
     <script>
       // 첫 화면이 그려지기 전에 테마를 정해 깜빡임을 막는다(App.tsx의 테마 로직과 같게)
       try {
-        var t = (JSON.parse(localStorage.getItem('bium:settings')) || {}).theme || 'system'
+        var st = JSON.parse(localStorage.getItem('bium:settings')) || {}
+        var t = st.theme || 'system'
+        // 화면 크기도 첫 화면 전에(App.tsx의 applyZoom과 같게)
+        var z = typeof st.zoom === 'number' ? st.zoom : 1
+        document.documentElement.style.setProperty('--ui-zoom', String(z))
+        if (innerHeight / z < 720) document.documentElement.classList.add('short')
         if (t === 'dark' || (t === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)) {
           document.documentElement.classList.add('dark')
           document.querySelector('meta[name="theme-color"]').setAttribute('content', '#101013')

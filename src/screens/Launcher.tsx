@@ -1,4 +1,4 @@
-import { useEffect, useState, type MouseEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'react'
 import type { Platform } from '../lib/platform'
 import { BiumWidget } from '../components/BiumWidget'
 import { ClockWidget } from '../components/ClockWidget'
@@ -75,6 +75,23 @@ export function Launcher(props: Props) {
   const [sheet, setSheet] = useState<LongPressSheet | null>(null)
   const close = () => setSheet(null)
 
+  // 화면이 작거나 화면 크기를 키워서 넘치면 촘촘한 배치로(위젯·시계·칸·간격을 줄인다) — 스크롤 없이 한 화면에
+  const mainRef = useRef<HTMLElement>(null)
+  const [compact, setCompact] = useState(false)
+  useLayoutEffect(() => {
+    const el = mainRef.current
+    if (!el) return
+    const check = () => {
+      el.classList.remove('compact')
+      const overflowing = el.scrollHeight > el.clientHeight + 1
+      el.classList.toggle('compact', overflowing)
+      setCompact(overflowing)
+    }
+    check()
+    window.addEventListener('resize', check)
+    return () => window.removeEventListener('resize', check)
+  }, [showWidget, widgetSize, platform, categories.length])
+
   function tossFromWidget(categoryId: string) {
     const next = toss(active ?? startBium(), categoryId)
     saveActive(next)
@@ -94,7 +111,8 @@ export function Launcher(props: Props) {
 
   return (
     <main
-      className={`launcher ${platform}`}
+      ref={mainRef}
+      className={`launcher ${platform}${compact ? ' compact' : ''}`}
       style={{ background: wallpaper }}
       {...bgPress}
       onPointerDown={(e) => {

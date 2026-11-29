@@ -1,6 +1,7 @@
 import type { Bium } from './bium'
 import { detectedPlatform, type Platform } from './platform'
 import { isWallpaperId, type WallpaperId } from './wallpapers'
+import { isZoom } from './zoom'
 import { DEFAULT_CATEGORIES, MIN_CATEGORIES, readCategory, visibleCategories, type Category } from './categories'
 
 const ACTIVE_KEY = 'bium:active'
@@ -127,6 +128,8 @@ export interface Settings {
   widgetSize: 'large' | 'small'
   /** 앱 안의 진동 */
   haptics: boolean
+  /** 화면 크기(앱 전체 확대 비율, lib/zoom.ts의 단계) */
+  zoom: number
 }
 
 const defaultSettings = (): Settings => ({
@@ -137,6 +140,7 @@ const defaultSettings = (): Settings => ({
   widget: true,
   widgetSize: 'large',
   haptics: true,
+  zoom: 1,
 })
 const bool = (v: unknown, fallback: boolean) => (typeof v === 'boolean' ? v : fallback)
 
@@ -151,6 +155,7 @@ export function loadSettings(): Settings {
     widget: bool(raw?.widget, d.widget),
     widgetSize: raw?.widgetSize === 'small' || raw?.widgetSize === 'large' ? raw.widgetSize : d.widgetSize,
     haptics: bool(raw?.haptics, d.haptics),
+    zoom: isZoom(raw?.zoom) ? raw.zoom : d.zoom,
   }
 }
 export const saveSettings = (s: Settings) => write(SETTINGS_KEY, s)
